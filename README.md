@@ -4,6 +4,7 @@ Claude Code skills for consultant-style desk research: collect facts broadly, tr
 
 | Skill | What it does |
 |---|---|
+| `desk-research/` | **Start here:** `/desk-research <question>` runs the whole workflow by loading the three skills below. User-invoked only. |
 | `research-plan/` | Turns a question into an issue tree and source plan and stops for approval. Then runs the workflow: broad collection → numbered fact tables → keep/drop → conversational deep dives → user's so what → final Excel. Includes `scripts/fetch_api.py` (OpenDART, ECOS, KOSIS, SEC EDGAR, FRED). |
 | `source-logging/` | Rules for logging every number with source, date, location, and A–D grade in `research_log.json`. `scripts/validate_log.py [--stage collect\|final]` checks them. |
 | `excel-format/` | `scripts/build_report.py` builds the fact bank (`--factbank`) or the final report (So what rows, kept facts, plus a 'Raw 팩트' sheet). |
