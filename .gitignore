@@ -1,0 +1,11 @@
+# Skills synced by Claude (not ours, managed automatically)
+synced/
+
+# Python / OS noise
+__pycache__/
+*.pyc
+.DS_Store
+
+# Never commit secrets
+.env
+*.key
