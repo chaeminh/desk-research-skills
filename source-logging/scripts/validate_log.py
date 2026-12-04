@@ -5,6 +5,9 @@ Usage: python3 validate_log.py research_log.json [--stage collect|final]
 
 A question holds either 'answers' (old one-shot format) or 'facts' (fact bank:
 collect broadly, user keeps/drops and digs in, user writes 'so_what').
+Each question may carry 'section' (its draft section title). Sources may carry
+'verification' (original | cited | excerpt), which caps the grade (cited <= B,
+excerpt <= C). A fact with verification 'general' may have no sources and no figures.
 --stage final additionally requires a top-level 'summary' and, for every
 fact-bank question, a user 'so_what' and at least one 'keep' fact.
 Exit code 0 = no errors (warnings allowed), 1 = errors found, 2 = unreadable file.
@@ -17,6 +20,8 @@ import sys
 GRADES = {"A", "B", "C", "D"}
 METHODS = {"as_reported", "calculated", "estimated"}
 STATUSES = {"new", "keep", "drop"}
+SOURCE_VERIFICATION = {"original", "cited", "excerpt"}
+GRADE_CAP = {"cited": "B", "excerpt": "C"}  # best grade allowed for that verification level
 FACT_ID_RE = re.compile(r"^F\d+$")
 PUBLISHED_RE = re.compile(r"^\d{4}(-\d{2}(-\d{2})?)?$")
 URL_RE = re.compile(r"^https?://\S+$")
@@ -153,6 +158,11 @@ def validate(log, stage="any"):
         g = s.get("grade")
         if not _blank(g) and g not in GRADES:
             errors.append("%s: grade must be one of A, B, C, D (got %r)." % (where, g))
+        ver = s.get("verification", "original")
+        if ver not in SOURCE_VERIFICATION:
+            errors.append("%s: verification must be original, cited or excerpt (got %r)." % (where, ver))
+        elif ver in GRADE_CAP and g in GRADES and g < GRADE_CAP[ver]:
+            errors.append("%s: grade %s is too high for verification '%s' (best allowed: %s)." % (where, g, ver, GRADE_CAP[ver]))
 
     # ---- questions
     questions = log.get("questions")
@@ -233,6 +243,20 @@ def _check_facts(q, qwhere, facts, src_by_id, used_sources, seen_fact_ids, stage
         keeps += st == "keep"
         if f.get("parent") and f.get("parent") == fid:
             errors.append("%s: a fact cannot be its own parent." % fwhere)
+        fver = f.get("verification")
+        if fver not in (None, "general"):
+            errors.append("%s: fact verification can only be 'general' (got %r); source verification goes on the source." % (fwhere, fver))
+        if fver == "general":
+            if f.get("figures"):
+                errors.append("%s: general-knowledge fact must not carry figures; find a source for the numbers." % fwhere)
+            if f.get("source_ids"):
+                sids = _check_sources(f.get("source_ids"), src_by_id, used_sources, fwhere, errors, warnings)
+            else:
+                warnings.append("%s: general knowledge without a source; label it '(일반 지식, 확인 필요)' in the draft." % fwhere)
+                sids = []
+            if not f.get("figures") and re.search(r"\d", YEAR_RE.sub("", str(f.get("text", "")))):
+                warnings.append("%s: general-knowledge text contains numbers; treat them as unverified ranges." % fwhere)
+            continue
         sids = _check_sources(f.get("source_ids"), src_by_id, used_sources, fwhere, errors, warnings)
         text = "%s %s" % (f.get("text", ""), f.get("detail", ""))
         figures = _check_figures(f.get("figures", []), text, sids, src_by_id, used_sources, fwhere, errors, warnings)
