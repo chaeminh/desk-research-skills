@@ -18,9 +18,18 @@ description: Builds the fact-bank Excel (all collected facts) and the team-stand
 - **so what과 summary는 사용자 문장 그대로 쓴다.** Claude가 지어내거나 다듬지 않는다(사용자가 초안을 요청할 때만 예외).
 - 예전 형식(`answers`만 있는 로그)도 그대로 빌드된다.
 
+## 빨간 표시 → keep (최종 보고서 전에)
+
+사용자는 엑셀에 넣을 내용을 Claude Doc 초안에서 빨간색으로 표시한다. 최종 보고서를 만들기 전에 이 표시로 keep을 정한다.
+
+1. 문서를 읽는다: `mcp__claude_ai_Claude_Docs__read`에 `{"kind":"view"}` (길면 `next`로 이어 읽기). 표시는 `<textColor color='red'>…</textColor>`와 `<highlight color='pink'|'red'>…</highlight>` 둘 다로 본다. 빨간 셀 배경(`background` #fbebeb)이 있으면 그 셀도 표시로 본다.
+2. 표시된 문구를 `research_log.json`의 팩트에 맞춘다: ① `doc_quote`가 표시 문구와 겹침 → ② 같은 섹션(`section`)에서 수치·고유명사가 같은 팩트. 하나의 문장이 여러 팩트에 걸리면 모두 맞춘다.
+3. **바꾸기 전에 확인 표를 보여준다**: 표시 N개 → 맞춘 팩트 M개(섹션, F번호, 팩트 한 줄, 표시 문구), 맞출 팩트가 없는 표시 K개(새로 기록할지 물음), 팩트가 아닌 해석 문장(추정·의견)은 so what 후보로 따로 나열.
+4. 사용자가 확인하면 맞춘 팩트를 `keep`, 나머지는 `drop`으로 바꾸고 아래 순서로 간다.
+
 ## 순서
 
-1. `research_log.json`이 source-logging 스킬 형식으로 완성되어 있는지 확인한다.
+1. `research_log.json`이 source-logging 스킬 형식으로 완성되어 있는지 확인한다. 최종 보고서면 위의 "빨간 표시 → keep"을 먼저 끝낸다.
 2. 검증: `python3 ~/.claude/skills/source-logging/scripts/validate_log.py research_log.json --stage final` (팩트뱅크는 `--stage collect`) → ERROR가 0개여야 한다. build_report.py도 같은 검증을 자동으로 돌린다.
 3. 생성: `python3 ~/.claude/skills/excel-format/scripts/build_report.py research_log.json` (팩트뱅크는 `--factbank` 추가)
    - 기본 저장 위치: `~/Desktop/YYMMDD_<topic>_리서치_v1.xlsx` (영어면 `_Research_v1`)

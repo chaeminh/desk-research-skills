@@ -67,8 +67,13 @@ description: Before doing any desk research, turns the question into a purpose-d
 > 초안을 읽고 이해 안 되는 부분이나 더 파고들 부분을 대화나 문서 댓글로 알려주세요.
 
 - 사용자가 질문하면("로보락 판매비 2배는 어디에 썼어?", "분기별로 쪼개봐", "경쟁사도 그래?") **그 질문만** 조사한다.
-  - 새 팩트는 `parent`(출발 팩트), `asked`(질문 원문), `thread`(주제 이름)를 붙여 기록한다.
-  - 답은 **해당 섹션을 고쳐서** 반영하고(`mcp__claude_ai_Claude_Docs__update`), 대화창에는 바뀐 내용 요약 + 출처 + 데이터 한계만 쓴다. 문서 댓글로 온 질문은 그 댓글 스레드에 답한다.
+- **문서가 유일한 기록 장소다.** 사용자는 엑셀에 넣을 내용을 문서에서 빨간색으로 표시한다. 채팅 내용은 표시할 수 없으니, 파고든 답은 모두 문서에 남긴다.
+  - 채팅 질문의 답은 **해당 섹션 끝에 `### 파고들기: <질문 요지>` 소제목으로 넣는다** (`mcp__claude_ai_Claude_Docs__update`, 섹션 다음 heading 앞에 insert). 분량과 구성은 초안 섹션과 같다: 지배 문장 → 표 → 왜 → 반대 시각 → 인라인 출처, 3절 라벨. 짧게 줄이지 않는다.
+  - 새 답이 본문 수치를 바꾸면 본문도 고친다. 빨간 표시가 있는 문장은 `"as":"text"`로 고쳐 표시를 지킨다.
+  - 대화창에는 **2~3줄만**: 몇 절에 무엇을 넣었는지, 핵심 수치 하나, 데이터 한계. 사용자가 채팅으로 길게 달라고 하면 채팅에도 쓰되 문서에도 같은 내용을 넣는다.
+  - 문서 댓글로 온 질문은 그 댓글 스레드에 답하고, 답이 길면 같은 방식으로 섹션에 넣는다.
+  - 사용자가 채팅에서 "이건 엑셀에 넣어"라고 하면 문서의 그 문장에 빨간 글씨를 직접 입히고(`format`, `textColor` red) 해당 팩트를 `keep`으로 바꾼다.
+  - 새 팩트는 `parent`(출발 팩트), `asked`(질문 원문), `thread`(주제 이름), `doc_quote`(그 팩트를 쓴 문서 문장 일부, 30~80자 그대로)를 붙여 기록한다.
 - 답할 때마다 **더 파볼 방향 2~3개를 질문 형태로** 제안한다.
 - 사용자가 틀렸다고 하거나 빼라고 한 내용은 문서에서 고치고, 해당 팩트를 `drop`으로 바꾼다. 사용자가 중요하다고 한 팩트는 `keep`으로 바꾼다.
 - 계획에서 크게 벗어나는 새 섹션은 진행 전에 확인한다.
@@ -78,5 +83,5 @@ description: Before doing any desk research, turns the question into a purpose-d
 
 1. 사용자가 쓴 섹션별 so what은 `questions[].so_what`에, 전체 결론은 `summary`에 **문장 그대로** 넣는다. 다듬지 않는다(초안을 요청할 때만 쓴다). 문서에도 사용자 문장 그대로 반영할지 묻는다.
 2. so what의 수치·주장이 로그에 없으면 그 사실만 알리고 근거를 더 찾을지 묻는다.
-3. 팀 엑셀이 필요하면: keep 팩트가 정해졌는지 확인 → `validate_log.py research_log.json --stage final` → **excel-format**의 `build_report.py research_log.json`. 팩트뱅크 엑셀(`--factbank`)은 요청할 때 만든다.
+3. 팀 엑셀이 필요하면: **문서의 빨간 표시로 keep을 정한다** (excel-format `SKILL.md`의 "빨간 표시 → keep" 절차, 사용자 확인 후 반영) → `validate_log.py research_log.json --stage final` → **excel-format**의 `build_report.py research_log.json`. 팩트뱅크 엑셀(`--factbank`)은 요청할 때 만든다.
 4. 마지막 보고: 문서 링크, (만들었다면) 엑셀 경로, 팩트 수, 근거가 약한 항목(C·D등급, 추정, 발췌문만 확인).
