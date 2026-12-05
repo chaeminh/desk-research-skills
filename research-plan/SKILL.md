@@ -51,7 +51,7 @@ description: Before doing any desk research, turns the question into a purpose-d
 
 0. API 소스가 있으면 먼저 `zsh -ic 'python3 ~/.claude/skills/research-plan/scripts/fetch_api.py check'`로 키를 확인한다. API 호출은 항상 `zsh -ic '...'`로 감싼다. `zsh -ic`로도 키가 없을 때만 사용자에게 등록을 부탁한다(어떤 API인지, 발급처, `~/.zshrc` 변수 이름, Claude Code 밖 일반 터미널에서 등록). 건너뛰자고 하면 `references/sources.md`의 웹 대체 경로를 쓴다.
 1. **섹션당 15~30개 팩트**를 모은다. 수치만이 아니라 메커니즘을 설명할 재료를 모은다: 추이(3년 이상), 경쟁사·기준선 비교, 회사가 밝힌 이유(실적 발표·IR 코멘트), 반대 근거, 최근 뉴스, 충돌하는 주장.
-2. 모든 팩트는 **source-logging** 규칙대로 `research_log.json`에 바로 기록한다: `questions[]` 항목 하나 = 섹션 하나(`section`에 섹션 제목, `question`에 "이 섹션이 답할 것"), `facts[]`에 F01부터 이어서. 원문을 열지 못하고 발췌문만 본 출처는 `verification: "excerpt"`, 기사로만 확인한 출처는 `"cited"`로 기록한다.
+2. 모든 팩트는 **source-logging** 규칙대로 `research_log.json`에 바로 기록한다: `questions[]` 항목 하나 = 섹션 하나(`section`에 섹션 제목, `question`에 "이 섹션이 답할 것"), `facts[]`에 F01부터 이어서. 회사 수치(매출·이익·이익률·지역별 실적)는 DART·회사 IR을 먼저 찾아 그것을 출처로 단다. 공식 자료에 없으면 `draft_standard.md` 3절 "회사 수치는 회사 공식 자료로 인용한다"의 3단계를 따른다. 원문을 열지 못하고 발췌문만 본 출처는 `verification: "excerpt"`, 기사로만 확인한 출처는 `"cited"`로 기록한다.
 3. 섹션을 **`draft_standard.md` 2절 구성대로** 쓰고 그 섹션의 pending 블록을 교체한다:
    지배 문장 → 표 → 왜·어떻게 → 비교·기준선 → 읽는 법·주의할 점 → 문장 끝 인라인 출처 링크.
    - 해석은 허용하되 3절 라벨((계산), (추정), (일반 지식, 확인 필요), (발췌문만 확인), (신뢰도 낮음))을 붙인다.
