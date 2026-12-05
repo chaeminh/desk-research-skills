@@ -21,6 +21,7 @@ GRADES = {"A", "B", "C", "D"}
 METHODS = {"as_reported", "calculated", "estimated"}
 STATUSES = {"new", "keep", "drop"}
 SOURCE_VERIFICATION = {"original", "cited", "excerpt"}
+MAX_FACTS_PER_SECONDARY = 3  # grade A (filings, company IR, official stats) is exempt
 GRADE_CAP = {"cited": "B", "excerpt": "C"}  # best grade allowed for that verification level
 FACT_ID_RE = re.compile(r"^F\d+$")
 PUBLISHED_RE = re.compile(r"^\d{4}(-\d{2}(-\d{2})?)?$")
@@ -209,6 +210,20 @@ def validate(log, stage="any"):
     for fid, (fwhere, parent) in seen_fact_ids.items():
         if parent and parent not in seen_fact_ids:
             errors.append("%s: parent %r is not a fact id in this log." % (fwhere, parent))
+
+    # ---- source diversity: one news article should not carry many facts
+    fact_count = {}
+    for q in questions:
+        if isinstance(q, dict) and isinstance(q.get("facts"), list):
+            for fct in q["facts"]:
+                if isinstance(fct, dict) and fct.get("verification") != "general":
+                    for sid in set(fct.get("source_ids") or []):
+                        fact_count[sid] = fact_count.get(sid, 0) + 1
+    for sid, n in sorted(fact_count.items()):
+        src = src_by_id.get(sid, {})
+        if n > MAX_FACTS_PER_SECONDARY and src.get("grade") != "A":
+            warnings.append("source %s (%s) is cited by %d facts; find other outlets for the same claims (max %d per non-official source)."
+                            % (sid, src.get("name", "?"), n, MAX_FACTS_PER_SECONDARY))
 
     for sid in src_by_id:
         if sid not in used_sources:
