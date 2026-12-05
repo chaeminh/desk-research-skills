@@ -17,6 +17,7 @@ Usage:
   fetch_api.py fred  <path> k=v ...                 e.g. fred series/observations series_id=GDP observation_start=2020-01-01
   fetch_api.py sec   <path or URL>                  e.g. sec submissions/CIK0000320193.json
   fetch_api.py sec   ticker <TICKER>                look up the 10-digit CIK
+  fetch_api.py fx    [KRW EUR JPY CNY]              units per 1 USD, latest day (ECOS same-day; FRED fallback)
 
 Options (anywhere): --out FILE  write the JSON response to FILE instead of stdout.
 Each call also prints "LOG URL: ..." to stderr: a key-free, human-readable page to cite in research_log.json.
@@ -218,6 +219,60 @@ def sec(args):
     return data, "https://www.sec.gov/edgar/search/"
 
 
+# ---------------------------------------------------------------- FX (money → USD)
+# ECOS 731Y001 = 주요국 통화의 대원화환율 (서울 외환시장 매매기준율, daily, same day).
+# Item codes: USD 0000001, JPY(100엔) 0000002, EUR 0000003, CNY 0000053.
+ECOS_FX = {"USD": ("0000001", 1), "JPY": ("0000002", 100), "EUR": ("0000003", 1), "CNY": ("0000053", 1)}
+# FRED H.10 noon rates (published with ~1-2 weeks lag). (series, True if quoted as USD per unit)
+FRED_FX = {"KRW": ("DEXKOUS", False), "JPY": ("DEXJPUS", False), "EUR": ("DEXUSEU", True), "CNY": ("DEXCHUS", False)}
+
+
+def _ecos_latest(code):
+    end = time.strftime("%Y%m%d")
+    start = time.strftime("%Y%m%d", time.localtime(time.time() - 14 * 86400))
+    data, _ = ecos(["StatisticSearch", "1", "30", "731Y001", "D", start, end, code])
+    rows = data["StatisticSearch"]["row"]
+    last = rows[-1]
+    return float(last["DATA_VALUE"].replace(",", "")), "%s-%s-%s" % (last["TIME"][:4], last["TIME"][4:6], last["TIME"][6:])
+
+
+def fx(args):
+    """fx [CUR ...]: units of each currency per 1 USD, latest available day. Default KRW."""
+    curs = [c.upper() for c in args] or ["KRW"]
+    out = []
+    use_ecos = bool(os.environ.get("ECOS_API_KEY", "").strip())
+    for cur in curs:
+        if cur == "USD":
+            continue
+        try:
+            if not use_ecos:
+                raise ApiError("ECOS_API_KEY not set")
+            krw_usd, date = _ecos_latest(ECOS_FX["USD"][0])
+            if cur == "KRW":
+                rate = krw_usd
+            else:
+                code, unit = ECOS_FX[cur]
+                krw_cur, date2 = _ecos_latest(code)
+                rate = krw_usd / (krw_cur / unit)  # units of cur per USD
+                date = min(date, date2)
+            out.append({"currency": cur, "per_usd": round(rate, 4), "date": date,
+                        "source": "한국은행 ECOS 731Y001 매매기준율", "url": "https://ecos.bok.or.kr", "same_day": True})
+        except (ApiError, KeyError, IndexError) as exc:
+            if cur not in FRED_FX:
+                raise ApiError("fx: no rate for %s (%s)" % (cur, exc))
+            series, usd_per_unit = FRED_FX[cur]
+            start = time.strftime("%Y-%m-%d", time.localtime(time.time() - 30 * 86400))
+            data, log = fred(["series/observations", "series_id=" + series, "observation_start=" + start, "sort_order=desc"])
+            obs = [o for o in data["observations"] if o["value"] not in (".", "")]
+            if not obs:
+                raise ApiError("fx: FRED %s has no recent value" % series)
+            v = float(obs[0]["value"])
+            out.append({"currency": cur, "per_usd": round(1 / v if usd_per_unit else v, 4), "date": obs[0]["date"],
+                        "source": "FRED %s (Federal Reserve H.10)" % series, "url": log, "same_day": False,
+                        "note": "ECOS 미사용(%s): FRED는 1~2주 늦게 갱신됨" % exc})
+    return out, "https://ecos.bok.or.kr"
+
+
 # ---------------------------------------------------------------- main
 def check():
     out = {}
@@ -226,7 +281,7 @@ def check():
     return out, ""
 
 
-HANDLERS = {"dart": dart, "ecos": ecos, "kosis": kosis, "fred": fred, "sec": sec}
+HANDLERS = {"dart": dart, "ecos": ecos, "kosis": kosis, "fred": fred, "sec": sec, "fx": fx}
 
 
 def main(argv):

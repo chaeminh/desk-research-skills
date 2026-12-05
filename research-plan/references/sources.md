@@ -120,3 +120,10 @@ python3 $F fred series/observations series_id=GDPC1 observation_start=2020-01-01
 ## 8. Slack: 사용자가 요청할 때만
 
 팀 채널의 맥락(매니저 요청 배경 등)을 확인할 때만 읽는다. 메시지를 보내지 않는다. Slack 내용은 수치 출처로 쓰지 않는다.
+
+## 환율 (금액의 달러 환산)
+
+`python3 $F fx KRW EUR JPY CNY` → 통화별 1달러당 환율과 기준일.
+- 1순위: ECOS 731Y001 (서울 외환시장 매매기준율, 당일 고시). `ECOS_API_KEY` 필요.
+- 대체: FRED DEXKOUS·DEXUSEU·DEXJPUS·DEXCHUS (Federal Reserve H.10, 1~2주 지연). 결과에 `same_day: false`.
+- 로그: 출처 하나로 기록 (name "한국은행 ECOS", title "주요국 통화의 대원화환율 (731Y001)", location "<기준일> 매매기준율", grade A).
