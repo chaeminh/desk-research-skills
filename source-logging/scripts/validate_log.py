@@ -222,7 +222,7 @@ def validate(log, stage="any"):
     for sid, n in sorted(fact_count.items()):
         src = src_by_id.get(sid, {})
         if n > MAX_FACTS_PER_SECONDARY and src.get("grade") != "A":
-            warnings.append("source %s (%s) is cited by %d facts; find other outlets for the same claims (max %d per non-official source)."
+            warnings.append("source %s (%s) is cited by %d facts; check the draft does not lean on it; add other outlets if they say the same (guide: about %d per non-official source, not a hard limit)."
                             % (sid, src.get("name", "?"), n, MAX_FACTS_PER_SECONDARY))
 
     for sid in src_by_id:
